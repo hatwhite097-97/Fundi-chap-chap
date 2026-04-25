@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fundi Chap Chap - Premium App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --navy-blue: #0A1128;
+            --orange: #FF6B00;
+            --bg-color: #F8FAFC;
+            --white: #FFFFFF;
+            --text-dark: #1E293B;
+            --text-light: #64748B;
+            --border: #E2E8F0;
+            --red: #EF4444;
+            --green: #10B981;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        
+        body { background-color: #d1d5db; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+
+        .app-container { width: 100%; max-width: 414px; height: 100vh; max-height: 896px; background-color: var(--white); position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+
+        .screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: var(--white); overflow-y: auto; opacity: 0; visibility: hidden; transform: translateX(20px); transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); padding-bottom: 80px; }
+        .screen.active { opacity: 1; visibility: visible; transform: translateX(0); z-index: 10; }
+
+        /* SPLASH SCREEN */
+        #splash-screen { background-color: var(--orange); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; transform: none; }
+        .splash-logo { font-size: 70px; margin-bottom: 10px; color: var(--white); }
+        .splash-title { font-size: 34px; font-weight: 700; text-align: center; line-height: 1.1; margin-bottom: 40px; }
+        .splash-title .dark { color: var(--navy-blue); }
+        .loader { border: 5px solid rgba(255,255,255,0.3); border-top: 5px solid var(--white); border-radius: 50%; width: 45px; height: 45px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* FORM UI */
+        .auth-header { text-align: center; padding: 30px 20px 10px; }
+        .auth-header i { font-size: 40px; color: var(--navy-blue); }
+        .auth-header h1 { font-size: 22px; color: var(--navy-blue); margin-top: 5px; }
+        .auth-header h1 span { color: var(--orange); }
+
+        .form-container { padding: 0 25px; }
+        .input-box { position: relative; margin-bottom: 12px; }
+        .input-box i.icon-left { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-light); font-size: 16px; }
+        .input-box input, .input-box select { width: 100%; padding: 14px 15px 14px 45px; border: 1px solid var(--border); border-radius: 12px; font-size: 14px; color: var(--text-dark); background: var(--bg-color); outline: none; transition: 0.3s; }
+        .input-box input:focus, .input-box select:focus { border-color: var(--orange); background: var(--white); }
+        .input-box input.error-border, .input-box select.error-border { border-color: var(--red); background: #FEF2F2; }
+        
+        .error-msg { color: var(--red); font-size: 11px; margin-top: -8px; margin-bottom: 10px; display: none; padding-left: 5px; font-weight: 500; }
+
+        .terms-box { display: flex; align-items: flex-start; margin: 15px 0; gap: 10px; }
+        .terms-box input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--orange); margin-top: 2px; }
+        .terms-box label { font-size: 12px; color: var(--text-dark); line-height: 1.5; }
+        .terms-box span { color: #2563EB; font-weight: 600; cursor: pointer; }
+
+        .btn-primary { width: 100%; background-color: var(--orange); color: white; padding: 15px; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.3s; }
+        .btn-primary:active { transform: scale(0.98); }
+
+        /* MODALS (TERMS, SUCCESS) */
+        .modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index: 1000; display: none; justify-content: center; align-items: center; opacity: 0; transition: 0.3s; }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-content { background: white; width: 90%; max-width: 350px; border-radius: 20px; padding: 25px; transform: scale(0.9); transition: 0.3s; max-height: 80vh; overflow-y: auto; }
+        .modal-overlay.active .modal-content { transform: scale(1); }
+        
+        .success-content { text-align: center; }
+        .success-content i { font-size: 60px; color: var(--green); margin-bottom: 15px; animation: bounce 1s ease; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+
+        /* DASHBOARD */
+        .dash-header { padding: 20px; display: flex; justify-content: space-between; align-items: center; background: var(--white); position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+        .dash-header .logo-text { font-size: 18px; font-weight: 700; color: var(--navy-blue); }
+        .dash-header .logo-text span { color: var(--orange); }
+        .bell-icon { position: relative; font-size: 22px; color: var(--navy-blue); cursor: pointer; }
+        .bell-badge { position: absolute; top: 0; right: -2px; width: 10px; height: 10px; background: var(--red); border-radius: 50%; display: none; }
+
+        .notification-toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); width: 90%; max-width: 380px; background: white; border-left: 5px solid var(--orange); box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-radius: 10px; padding: 15px; display: flex; align-items: center; gap: 15px; z-index: 2000; transition: 0.4s; }
+        .notification-toast.show { transform: translateX(-50%) translateY(0); }
+        
+        .section-title { font-size: 16px; font-weight: 600; margin: 20px 20px 10px; color: var(--navy-blue); }
+
+        /* FUNDI KYC & PREVIEW */
+        .id-preview-box { width: 100%; height: 150px; background: var(--bg-color); border: 2px dashed var(--border); border-radius: 12px; margin-bottom: 15px; display: flex; flex-direction: column; justify-content: center; align-items: center; color: var(--text-light); cursor: pointer; overflow: hidden; position: relative; }
+        .id-preview-box img { width: 100%; height: 100%; object-fit: cover; display: none; position: absolute; top:0; left:0; }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- 1. SPLASH SCREEN -->
+    <div id="splash-screen" class="screen active">
+        <i class="fa-solid fa-house-chimney-crack splash-logo"></i>
+        <div class="splash-title"><span class="dark">Fundi</span><br>Chap Chap</div>
+        <div class="loader"></div>
+    </div>
+
+    <!-- 2. UKURASA WA USAJILI -->
+    <div id="signup-screen" class="screen">
+        <div class="auth-header">
+            <i class="fa-solid fa-house-chimney-crack"></i>
+            <h1>Fundi <span>Chap Chap</span></h1>
+            <p style="font-size:12px; margin-top:5px;">Unda akaunti yako mpya</p>
+        </div>
+
+        <div class="form-container">
+            <!-- Jina Kamili -->
+            <div class="input-box">
+                <i class="fa-regular fa-user icon-left"></i>
+                <input type="text" id="reg-name" placeholder="Majina yako Matatu (Mfn: Juma Ali Saidi)">
+            </div>
+            <div id="name-error" class="error-msg">Tafadhali andika majina matatu kikamilifu!</div>
+
+            <!-- Namba ya Simu -->
+            <div class="input-box">
+                <i class="fa-solid fa-phone icon-left"></i>
+                <input type="tel" id="reg-phone" placeholder="Namba ya Simu (Mfn: 07...)">
+            </div>
+
+            <!-- Mteja au Fundi -->
+            <div class="input-box">
+                <i class="fa-solid fa-user-gear icon-left"></i>
+                <select id="reg-role">
+                    <option value="">Wewe ni nani? (Chagua hapa)</option>
+                    <option value="Mteja">Mimi ni Mteja (Natafuta Fundi)</option>
+                    <option value="Fundi">Mimi ni Fundi (Natafuta Kazi)</option>
+                </select>
+            </div>
+            <div id="role-error" class="error-msg">Tafadhali chagua wewe ni nani.</div>
+
+            <!-- Location: Mkoa -->
+            <div class="input-box">
+                <i class="fa-solid fa-map-location-dot icon-left"></i>
+                <select id="reg-region" onchange="showDistricts()">
+                    <option value="">Unakaa Mkoa Gani?</option>
+                    <option value="Dar es Salaam">Dar es Salaam</option>
+                </select>
+            </div>
+            <div id="region-error" class="error-msg">Tafadhali chagua mkoa.</div>
+
+            <!-- Location: Wilaya (Inatokea Dar ikichaguliwa) -->
+            <div class="input-box" id="district-box" style="display: none;">
+                <i class="fa-solid fa-location-crosshairs icon-left"></i>
+                <select id="reg-district" onchange="showWard()">
+                    <option value="">Chagua Wilaya</option>
+                    <option value="Ilala">Ilala</option>
+                    <option value="Temeke">Temeke</option>
+                    <option value="Kinondoni">Kinondoni</option>
+                    <option value="Ubungo">Ubungo</option>
+                    <option value="Kigamboni">Kigamboni</option>
+                    <option value="Magomeni">Magomeni (Kama eneo maalum)</option>
+                </select>
+            </div>
+
+            <!-- Location: Mtaa (Inatokea Wilaya ikichaguliwa) -->
+            <div class="input-box" id="ward-box" style="display: none;">
+                <i class="fa-solid fa-house-user icon-left"></i>
+                <input type="text" id="reg-ward" placeholder="Eneo gani hasa? (Mfn: Mbagala Rangi Tatu)">
+            </div>
+            <div id="ward-error" class="error-msg">Tafadhali andika eneo lako kamili.</div>
+
+            <!-- Passwords -->
+            <div class="input-box">
+                <i class="fa-solid fa-lock icon-left"></i>
+                <input type="password" id="reg-pass" placeholder="Weka nenosiri lako">
+            </div>
+            <div class="input-box">
+                <i class="fa-solid fa-lock icon-left"></i>
+                <input type="password" id="reg-pass-confirm" placeholder="Rudia nenosiri lako">
+            </div>
+            <div id="pass-error" class="error-msg">Manenosiri (Passwords) hayalingani!</div>
+
+            <!-- Vigezo na Masharti -->
+            <div class="terms-box">
+                <input type="checkbox" id="reg-terms">
+                <label for="reg-terms">Nakubali <span onclick="openTerms()">Vigezo na Masharti</span> vya App hii.</label>
+            </div>
+            <div id="terms-error" class="error-msg">Lazima usome na ukubaliane na vigezo ili kuendelea.</div>
+
+            <button class="btn-primary" onclick="validateSignUp()">Jisajili</button>
+        </div>
+    </div>
+
+    <!-- 3. FUNDI EXTRA KYC SCREEN -->
+    <div id="fundi-kyc-screen" class="screen">
+        <div class="auth-header">
+            <h1>Taarifa za <span>Fundi</span></h1>
+            <p style="font-size:12px; margin-top:5px;">Kamilisha usajili wa ufundi</p>
+        </div>
+        <div class="form-container">
+            
+            <div class="input-box">
+                <i class="fa-solid fa-id-card icon-left"></i>
+                <input type="number" id="fundi-nida" placeholder="Namba ya NIDA (Lazima ianze na 19...)">
+            </div>
+            <div id="nida-error" class="error-msg">NIDA lazima iwe namba 20 na ianze na 19!</div>
+
+            <label class="id-preview-box" for="fundi-id-upload">
+                <i class="fa-solid fa-camera" style="font-size: 30px; margin-bottom: 10px; color: var(--orange);"></i>
+                <span>Scan/Pakia Kitambulisho</span>
+                <img id="id-preview-img" src="" alt="">
+            </label>
+            <input type="file" id="fundi-id-upload" accept="image/*" style="display: none;" onchange="previewID(event)">
+
+            <div class="input-box">
+                <i class="fa-solid fa-briefcase icon-left"></i>
+                <select id="fundi-category">
+                    <option value="">Chagua Aina ya Kazi (Kategoria)</option>
+                    <option>Fundi Umeme</option>
+                    <option>Fundi Mabomba (Plumber)</option>
+                    <option>Fundi AC & Friji</option>
+                    <option>Fundi Magari</option>
+                    <option>Fundi Rangi</option>
+                    <option>Fundi Simu/Kompyuta</option>
+                    <option>Fundi Ujenzi</option>
+                    <!-- Tumeifupisha kwa mfano, lakini hapa zinaweza kuwa 100 -->
+                </select>
+            </div>
+
+            <div class="input-box">
+                <i class="fa-solid fa-clock-rotate-left icon-left"></i>
+                <input type="text" id="fundi-exp" placeholder="Una Uzoefu wa muda gani? (Mfn: Miaka 3)">
+            </div>
+
+            <button class="btn-primary" onclick="validateFundiKYC()">Kamilisha Usajili</button>
+        </div>
+    </div>
+
+    <!-- 4. DASHBODI YA MTEJA -->
+    <div id="dashboard-client" class="screen">
+        <div class="dash-header">
+            <div class="logo-text"><i class="fa-solid fa-house-chimney-crack" style="color:var(--orange);"></i> Fundi <span>Chap Chap</span></div>
+            <div class="bell-icon" onclick="alert('Hauna taarifa mpya.')">
+                <i class="fa-solid fa-bell"></i>
+                <div class="bell-badge" id="bell-badge"></div>
+            </div>
+        </div>
+        <div style="padding: 20px;">
+            <h2 style="font-size: 20px;">Karibu, <span id="client-name-display" style="color:var(--orange);">Mteja</span></h2>
+            <p style="color: var(--text-light); font-size: 13px;">Tafuta mafundi waaminifu chap chap.</p>
+        </div>
+        <!-- Mifano ya Mafundi itawekwa hapa kama kawaida -->
+        <div class="section-title">Mafundi Karibu Nawe</div>
+        <div style="margin: 0 20px; background: white; padding: 15px; border-radius: 10px; border: 1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <img src="https://ui-avatars.com/api/?name=Juma+Fundi&background=0A1128&color=fff" style="width:50px; border-radius:50%;">
+                <div>
+                    <h4>Juma Ali (Fundi Umeme)</h4>
+                    <p style="font-size:12px; color:var(--text-light);">Ubungo, Dar es Salaam</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL YA VIGEZO NA MASHARTI -->
+    <div class="modal-overlay" id="terms-modal">
+        <div class="modal-content">
+            <h3 style="color: var(--navy-blue); margin-bottom: 15px; text-align: center;">Vigezo na Masharti</h3>
+            <div style="font-size: 13px; color: var(--text-dark); line-height: 1.6;">
+                <p><b>1. Akaunti Moja:</b> Kila mtumiaji anaruhusiwa kuwa na akaunti moja (1) tu kwenye mfumo wetu.</p><br>
+                <p><b>2. Upatikanaji:</b> Kwa sasa, huduma hii inapatikana Mkoa wa <b>Dar es Salaam</b> pekee. Bado tunaendelea kuboresha ili kuwafikia watu wa mikoani hivi karibuni.</p><br>
+                <p><b>3. Malipo ya Fundi:</b> Fundi atalipwa pesa zake tu baada ya Mteja kudhibitisha ndani ya App kuwa kazi imefanyika na imekamilika kwa ufanisi.</p><br>
+                <p><b>4. Makato (Kamisheni):</b> Fundi akipata kazi kupitia App hii, atakatwa asilimia ndogo ya makato kujiendesha kwa mfumo huu pindi tu anapothibitisha kupokea kazi.</p>
+            </div>
+            <button class="btn-primary" style="margin-top: 20px;" onclick="closeTerms()">Nimeelewa</button>
+        </div>
+    </div>
+
+    <!-- MODAL YA PONGEZI (SUCCESS) -->
+    <div class="modal-overlay" id="success-modal">
+        <div class="modal-content success-content">
+            <i class="fa-solid fa-circle-check"></i>
+            <h2 style="color: var(--navy-blue); margin-bottom: 10px;">Hongera!</h2>
+            <p id="success-msg" style="font-size: 14px; color: var(--text-light);"></p>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION TOAST -->
+    <div class="notification-toast" id="notify-toast">
+        <i class="fa-solid fa-circle-info" style="font-size: 24px; color: var(--orange);"></i>
+        <div>
+            <h4 style="font-size: 14px; color: var(--navy-blue);">Taarifa Mpya</h4>
+            <p style="font-size: 12px; color: var(--text-light);">Karibu Fundi Chap Chap! Akaunti yako ipo tayari.</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let tempName = '';
+
+    // Splash Screen
+    window.onload = () => { setTimeout(() => { switchScreen('signup-screen'); }, 2500); };
+
+    function switchScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    // Location Dropdowns Logic
+    function showDistricts() {
+        const region = document.getElementById('reg-region').value;
+        const districtBox = document.getElementById('district-box');
+        if(region === 'Dar es Salaam') { districtBox.style.display = 'block'; } 
+        else { districtBox.style.display = 'none'; document.getElementById('ward-box').style.display = 'none'; }
+    }
+
+    function showWard() {
+        const district = document.getElementById('reg-district').value;
+        const wardBox = document.getElementById('ward-box');
+        if(district !== '') { wardBox.style.display = 'block'; } 
+        else { wardBox.style.display = 'none'; }
+    }
+
+    // Terms Modal
+    function openTerms() { document.getElementById('terms-modal').classList.add('active'); }
+    function closeTerms() { document.getElementById('terms-modal').classList.remove('active'); document.getElementById('reg-terms').checked = true; }
+
+    // VALIDATION YA USAJILI WA MWANZO
+    function validateSignUp() {
+        document.querySelectorAll('.error-msg').forEach(msg => msg.style.display = 'none');
+        document.querySelectorAll('input, select').forEach(input => input.classList.remove('error-border'));
+
+        const name = document.getElementById('reg-name').value.trim();
+        const role = document.getElementById('reg-role').value;
+        const region = document.getElementById('reg-region').value;
+        const district = document.getElementById('reg-district').value;
+        const ward = document.getElementById('reg-ward').value;
+        const pass = document.getElementById('reg-pass').value;
+        const passConf = document.getElementById('reg-pass-confirm').value;
+        const terms = document.getElementById('reg-terms').checked;
+
+        let hasError = false;
+
+        // 1. Majina Matatu Check
+        const nameParts = name.split(/\s+/);
+        if(nameParts.length !== 3) {
+            document.getElementById('name-error').style.display = 'block';
+            document.getElementById('reg-name').classList.add('error-border');
+            hasError = true;
+        }
+
+        if(role === '') { document.getElementById('role-error').style.display = 'block'; hasError = true; }
+        if(region === '') { document.getElementById('region-error').style.display = 'block'; hasError = true; }
+        if(region === 'Dar es Salaam' && (district === '' || ward === '')) { document.getElementById('ward-error').style.display = 'block'; hasError = true; }
+        
+        if(pass === '' || pass !== passConf) { document.getElementById('pass-error').style.display = 'block'; hasError = true; }
+        if(!terms) { document.getElementById('terms-error').style.display = 'block'; hasError = true; }
+
+        if(hasError) return;
+
+        tempName = nameParts[0]; // Save first name for messages
+
+        if(role === 'Mteja') {
+            showSuccess(`Hongera ${tempName}, usajili wako umekamilika kikamilifu.`, () => {
+                document.getElementById('client-name-display').innerText = tempName;
+                switchScreen('dashboard-client');
+                triggerNotification();
+            });
+        } else {
+            // Kama ni fundi anaenda kwenye fomu ya NIDA
+            switchScreen('fundi-kyc-screen');
+        }
+    }
+
+    // FUNDI KYC VALIDATION & PREVIEW
+    function previewID(event) {
+        const file = event.target.files[0];
+        if(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById('id-preview-img');
+                img.src = e.target.result;
+                img.style.display = 'block';
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function validateFundiKYC() {
+        document.querySelectorAll('.error-msg').forEach(msg => msg.style.display = 'none');
+        const nida = document.getElementById('fundi-nida').value;
+        
+        // NIDA Check: 20 chars, starts with 19
+        if(nida.length !== 20 || !nida.startsWith('19')) {
+            document.getElementById('nida-error').style.display = 'block';
+            document.getElementById('fundi-nida').classList.add('error-border');
+            return;
+        }
+
+        showSuccess(`Hongera ${tempName}, usajili wako wa Ufundi umekamilika. Mfumo unahakiki taarifa zako.`, () => {
+            // Hapa inaweza kwenda kwenye Dashboard ya Fundi (Kama kodi ya awali ilivyokuwa)
+            alert("Inakupeleka kwenye Dashboard ya Fundi...");
+        });
+    }
+
+    // Success Modal Logic
+    function showSuccess(msg, callback) {
+        document.getElementById('success-msg').innerText = msg;
+        const modal = document.getElementById('success-modal');
+        modal.classList.add('active');
+        
+        setTimeout(() => {
+            modal.classList.remove('active');
+            callback();
+        }, 2500); // Kaa hewani kwa sekunde 2.5
+    }
+
+    // Notification Bell Logic
+    function triggerNotification() {
+        setTimeout(() => {
+            const toast = document.getElementById('notify-toast');
+            const badge = document.getElementById('bell-badge');
+            
+            toast.classList.add('show');
+            badge.style.display = 'block'; // Washa kidot chekundu
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000); // Notification ipotee baada ya sekunde 4
+        }, 1000);
+    }
+</script>
+
+</body>
+          </html>
